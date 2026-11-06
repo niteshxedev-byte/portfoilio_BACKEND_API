@@ -1323,9 +1323,9 @@ app.post('/api/connect', connectLimiter, handleUpload, handleContactSubmission);
 app.post('/api/contact', connectLimiter, handleUpload, handleContactSubmission);
 
 // ==============================================================================
-// Start Server
+// Start Server (Bind to 0.0.0.0 for Container Environments & Coolify/Railway)
 // ==============================================================================
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Server] Portfolio backend running at: http://localhost:${PORT}`);
     console.log(`[Server] POST endpoint:  http://localhost:${PORT}/api/connect`);
     console.log(`[Server] Admin dashboard: http://localhost:${PORT}/dashboard`);
