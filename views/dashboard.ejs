@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — niteshxe.dev</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css">
+    <style>
+        :root {
+            --bg-base: #09090b;
+            --bg-surface: #121216;
+            --bg-surface-hover: #18181f;
+            --border-subtle: #22222a;
+            --border-focus: #3b3b48;
+            --text-primary: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --accent-emerald: #10b981;
+            --accent-emerald-dim: rgba(16, 185, 129, 0.12);
+            --accent-blue: #3b82f6;
+            --accent-blue-dim: rgba(59, 130, 246, 0.12);
+            --accent-amber: #f59e0b;
+            --accent-amber-dim: rgba(245, 158, 11, 0.12);
+            --accent-rose: #f43f5e;
+            --accent-rose-dim: rgba(244, 63, 94, 0.12);
+            --radius-md: 10px;
+            --radius-sm: 6px;
+            --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            padding: 32px 24px 64px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .dashboard-container {
+            max-width: 1320px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .dash-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 24px;
+        }
+
+        .dash-title-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .dash-brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: #18181b;
+            border: 1px solid var(--border-subtle);
+            border-radius: 9999px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .dash-brand-badge .status-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--accent-emerald);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-emerald);
+        }
+
+        .dash-title {
+            font-size: 1.65rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .dash-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .dash-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 0.88rem;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+        }
+
+        .dash-btn:hover {
+            background: var(--bg-surface-hover);
+            border-color: var(--border-focus);
+        }
+
+        .dash-btn-primary {
+            background: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+            color: #000;
+            font-weight: 600;
+        }
+
+        .dash-btn-primary:hover {
+            background: #0ea5e9;
+            border-color: #0ea5e9;
+            color: #fff;
+        }
+
+        /* Tabs Navigation */
+        .dash-tabs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-subtle);
+            margin-bottom: 28px;
+            padding-bottom: 8px;
+        }
+
+        .dash-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: var(--radius-sm);
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.92rem;
+            transition: all 0.2s ease;
+        }
+
+        .dash-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .dash-tab.is-active {
+            color: var(--text-primary);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            font-weight: 600;
+        }
+
+        /* Alerts */
+        .alert-banner {
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .alert-success {
+            background: var(--accent-emerald-dim);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #34d399;
+        }
+
+        .alert-error {
+            background: var(--accent-rose-dim);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            color: #fb7185;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-value {
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+        }
+
+        .stat-sub {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        /* Controls / Search Bar */
+        .controls-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            max-width: 440px;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 14px 10px 40px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-emerald);
+        }
+
+        /* Table Design */
+        .table-wrapper {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+
+        .entries-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .entries-table th {
+            padding: 14px 18px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(255, 255, 255, 0.02);
+            font-family: var(--font-mono);
+        }
+
+        .entries-table td {
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        .entry-row:last-child td {
+            border-bottom: none;
+        }
+
+        .entry-row:hover {
+            background: var(--bg-surface-hover);
+        }
+
+        .sender-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .sender-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .sender-email {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .sender-email:hover {
+            color: var(--accent-emerald);
+        }
+
+        .message-cell {
+            max-width: 420px;
+        }
+
+        .message-bubble {
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .attachment-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding: 4px 10px;
+            background: #18181f;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 0.78rem;
+            font-family: var(--font-mono);
+            transition: all 0.2s ease;
+        }
+
+        .attachment-pill:hover {
+            border-color: var(--accent-emerald);
+            color: var(--accent-emerald);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.76rem;
+            font-family: var(--font-mono);
+            font-weight: 500;
+        }
+
+        .status-verified {
+            background: var(--accent-emerald-dim);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .status-unverified {
+            background: var(--accent-amber-dim);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+
+        .status-featured {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .meta-cell {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .action-cell {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 6px 10px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.15s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .action-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-subtle);
+        }
+
+        .action-btn.btn-delete:hover {
+            color: var(--accent-rose);
+            background: var(--accent-rose-dim);
+            border-color: rgba(244, 63, 94, 0.25);
+        }
+
+        /* Project Cards in Table */
+        .proj-thumb-cell {
+            width: 100px;
+        }
+
+        .proj-thumb {
+            width: 90px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+            background: #18181f;
+        }
+
+        .proj-tag-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            background: #1a1d1c;
+            border: 1px solid #282e2b;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: #a1a1aa;
+            margin-right: 4px;
+            margin-top: 4px;
+        }
+
+        /* Modal Styles */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-backdrop.is-open {
+            display: flex;
+        }
+
+        .modal-card {
+            background: #141615;
+            border: 1px solid var(--border-focus);
+            border-radius: var(--radius-md);
+            max-width: 680px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.4rem;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .form-group.col-full {
+            grid-column: 1 / -1;
+        }
+
+        .form-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-input,
+        .form-textarea {
+            width: 100%;
+            padding: 10px 14px;
+            background: #090a0a;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .form-input:focus,
+        .form-textarea:focus {
+            border-color: var(--accent-emerald);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-check {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+            margin-top: 8px;
+        }
+
+        .form-check input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-emerald);
+            cursor: pointer;
+        }
+
+        /* Empty state */
+        .empty-state {
+            padding: 64px 24px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .empty-state p {
+            font-size: 0.88rem;
+        }
+
+        @media (max-width: 900px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .entries-table thead {
+                display: none;
+            }
+
+            .entries-table,
+            .entries-table tbody,
+            .entries-table tr,
+            .entries-table td {
+                display: block;
+                width: 100%;
+            }
+
+            .entries-table tr {
+                padding: 16px;
+                border-bottom: 1px solid var(--border-subtle);
+            }
+
+            .entries-table td {
+                padding: 6px 0;
+            }
+
+            .action-cell {
+                text-align: left;
+                margin-top: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dash-header">
+            <div class="dash-title-group">
+                <span class="dash-brand-badge">
+                    <span class="status-dot"></span>
+                    <span>niteshxe.dev</span>
+                </span>
+                <h1 class="dash-title">Engineering Command Center</h1>
+            </div>
+
+            <div class="dash-actions">
+                <span class="dash-btn" style="cursor: default; opacity: 0.85; border-color: var(--border-subtle);">
+                    <i class="ri-user-settings-line"></i>
+                    <span><%= user || 'admin' %></span>
+                </span>
+                <a href="/dashboard?tab=<%= activeTab %>" class="dash-btn" title="Refresh entries">
+                    <i class="ri-refresh-line"></i>
+                    <span>Refresh</span>
+                </a>
+                <a href="/work" target="_blank" rel="noopener noreferrer" class="dash-btn">
+                    <i class="ri-external-link-line"></i>
+                    <span>View Work Page</span>
+                </a>
+                <a href="/connect" target="_blank" rel="noopener noreferrer" class="dash-btn">
+                    <i class="ri-mail-send-line"></i>
+                    <span>View Connect Page</span>
+                </a>
+                <a href="/logout" class="dash-btn"
+                    style="color: var(--accent-rose); border-color: rgba(244, 63, 94, 0.25);"
+                    title="Sign out of dashboard">
+                    <i class="ri-logout-box-r-line"></i>
+                    <span>Sign Out</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Alerts -->
+        <% if (typeof successMsg !== 'undefined' && successMsg) { %>
+            <div class="alert-banner alert-success">
+                <span><i class="ri-checkbox-circle-fill"></i> <%= successMsg %></span>
+                <button class="modal-close" onclick="this.parentElement.remove()" style="font-size: 1rem;">✕</button>
+            </div>
+        <% } %>
+        <% if (typeof errorMsg !== 'undefined' && errorMsg) { %>
+            <div class="alert-banner alert-error">
+                <span><i class="ri-error-warning-fill"></i> <%= errorMsg %></span>
+                <button class="modal-close" onclick="this.parentElement.remove()" style="font-size: 1rem;">✕</button>
+            </div>
+        <% } %>
+
+        <!-- Navigation Tabs -->
+        <nav class="dash-tabs" aria-label="Dashboard sections">
+            <a href="/dashboard?tab=inquiries" class="dash-tab <%= activeTab === 'inquiries' ? 'is-active' : '' %>">
+                <i class="ri-mail-line"></i>
+                <span>Client Inquiries (<%= contacts.length %>)</span>
+            </a>
+            <a href="/dashboard?tab=projects" class="dash-tab <%= activeTab === 'projects' ? 'is-active' : '' %>">
+                <i class="ri-folder-code-line"></i>
+                <span>Projects &amp; Case Studies (<%= projects.length %>)</span>
+            </a>
+            <a href="/dashboard?tab=resume" class="dash-tab <%= activeTab === 'resume' ? 'is-active' : '' %>">
+                <i class="ri-file-pdf-2-line"></i>
+                <span>Resume / CV</span>
+            </a>
+        </nav>
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: CLIENT INQUIRIES -->
+        <!-- =================================================================== -->
+        <% if (activeTab === 'inquiries') { %>
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <span>Total Inquiries</span>
+                        <i class="ri-mail-line"></i>
+                    </div>
+                    <div class="stat-value"><%= stats.totalCount %></div>
+                    <div class="stat-sub">Persisted in MongoDB</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <span>Today</span>
+                        <i class="ri-calendar-check-line"></i>
+                    </div>
+                    <div class="stat-value"><%= stats.todayCount %></div>
+                    <div class="stat-sub">Received in last 24h</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <span>With Attachments</span>
+                        <i class="ri-attachment-2"></i>
+                    </div>
+                    <div class="stat-value"><%= stats.attachmentsCount %></div>
+                    <div class="stat-sub">Uploaded briefs &amp; specs</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <span>Turnstile Verified</span>
+                        <i class="ri-shield-check-line"></i>
+                    </div>
+                    <div class="stat-value"><%= stats.verifiedCount %></div>
+                    <div class="stat-sub">Cloudflare verified human</div>
+                </div>
+            </section>
+
+            <div class="controls-bar">
+                <div class="search-box">
+                    <i class="ri-search-line"></i>
+                    <input type="text" id="filterInput" class="search-input"
+                        placeholder="Search by sender, email, or message..." autocomplete="off">
+                </div>
+                <div style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-muted);">
+                    Showing <span id="visibleCount" style="color: var(--text-primary); font-weight: 600;"><%= contacts.length %></span> entries
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <% if (contacts && contacts.length > 0) { %>
+                    <table class="entries-table" id="messagesTable">
+                        <thead>
+                            <tr>
+                                <th>Sender</th>
+                                <th>Message &amp; Attachment</th>
+                                <th>Security</th>
+                                <th>Timestamp</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% contacts.forEach(function(contact) { %>
+                                <tr class="entry-row"
+                                    data-search="<%= (contact.name + ' ' + contact.email + ' ' + contact.message).toLowerCase() %>">
+                                    <td>
+                                        <div class="sender-info">
+                                            <span class="sender-name"><%= contact.name %></span>
+                                            <a href="mailto:<%= contact.email %>" class="sender-email">
+                                                <i class="ri-mail-send-line"></i>
+                                                <%= contact.email %>
+                                            </a>
+                                            <span style="font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); margin-top: 2px;">
+                                                IP: <%= contact.ip || 'unknown' %>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="message-cell">
+                                        <div class="message-bubble"><%= contact.message %></div>
+                                        <% if (contact.attachment && contact.attachment.filename) { %>
+                                            <a href="<%= contact.attachment.path %>" target="_blank"
+                                                rel="noopener noreferrer" class="attachment-pill"
+                                                download="<%= contact.attachment.originalName %>">
+                                                <i class="ri-file-download-line"></i>
+                                                <span><%= contact.attachment.originalName %></span>
+                                                <span style="opacity: 0.6;">(<%= (contact.attachment.size / 1024).toFixed(1) %> KB)</span>
+                                            </a>
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <% if (contact.captchaVerified) { %>
+                                            <span class="status-badge status-verified">
+                                                <i class="ri-shield-check-fill"></i>
+                                                <span>Turnstile OK</span>
+                                            </span>
+                                        <% } else { %>
+                                            <span class="status-badge status-unverified">
+                                                <i class="ri-shield-flash-line"></i>
+                                                <span>Bypassed</span>
+                                            </span>
+                                        <% } %>
+                                    </td>
+                                    <td class="meta-cell">
+                                        <div><%= new Date(contact.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %></div>
+                                        <div style="opacity: 0.7;"><%= new Date(contact.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) %></div>
+                                    </td>
+                                    <td class="action-cell">
+                                        <form action="/dashboard/delete/<%= contact._id %>" method="POST"
+                                            onsubmit="return confirm('Delete message from <%= contact.name %>?');"
+                                            style="display: inline;">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <button type="submit" class="action-btn btn-delete" title="Delete inquiry">
+                                                <i class="ri-delete-bin-line"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } else { %>
+                    <div class="empty-state">
+                        <i class="ri-inbox-2-line"></i>
+                        <h3>No inquiries yet</h3>
+                        <p>Submitted contact forms from the portfolio will appear here in real time.</p>
+                    </div>
+                <% } %>
+            </div>
+        <% } %>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: PORTFOLIO PROJECTS -->
+        <!-- =================================================================== -->
+        <% if (activeTab === 'projects') { %>
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <span>Total Projects</span>
+                        <i class="ri-folder-6-line"></i>
+                    </div>
+                    <div class="stat-value"><%= projectStats.totalCount %></div>
+                    <div class="stat-sub">Served via GET /api/projects</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <span>Featured on Home</span>
+                        <i class="ri-star-line"></i>
+                    </div>
+                    <div class="stat-value"><%= projectStats.featuredCount %></div>
+                    <div class="stat-sub">Appears in Home Work preview</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <span>Live Demos</span>
+                        <i class="ri-global-line"></i>
+                    </div>
+                    <div class="stat-value"><%= projectStats.liveCount %></div>
+                    <div class="stat-sub">Interactive production applications</div>
+                </div>
+            </section>
+
+            <div class="controls-bar">
+                <div class="search-box">
+                    <i class="ri-search-line"></i>
+                    <input type="text" id="projectFilterInput" class="search-input"
+                        placeholder="Search projects by title, category, or tags..." autocomplete="off">
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-muted);">
+                        Showing <span id="visibleProjectCount" style="color: var(--text-primary); font-weight: 600;"><%= projects.length %></span> projects
+                    </div>
+                    <button class="dash-btn dash-btn-primary" onclick="openAddProjectModal()">
+                        <i class="ri-add-line"></i>
+                        <span>Add New Project</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <% if (projects && projects.length > 0) { %>
+                    <table class="entries-table" id="projectsTable">
+                        <thead>
+                            <tr>
+                                <th>Thumbnail</th>
+                                <th>Project Details</th>
+                                <th>Category &amp; Year</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% projects.forEach(function(project) { %>
+                                <tr class="project-entry-row"
+                                    data-search="<%= (project.title + ' ' + (project.category || '') + ' ' + (project.tags || []).join(' ')).toLowerCase() %>">
+                                    <td class="proj-thumb-cell">
+                                        <a href="<%= project.image %>" target="_blank" rel="noopener noreferrer">
+                                            <img src="<%= project.image %>" alt="<%= project.title %> preview" class="proj-thumb">
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                                            <div style="font-weight: 600; font-size: 1rem; color: var(--text-primary);">
+                                                <%= project.title %>
+                                            </div>
+                                            <div style="color: var(--text-secondary); font-size: 0.86rem; line-height: 1.4; max-width: 480px;">
+                                                <%= project.description %>
+                                            </div>
+                                            <div>
+                                                <% (project.tags || []).forEach(function(tag) { %>
+                                                    <span class="proj-tag-pill">#<%= tag %></span>
+                                                <% }); %>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style="font-size: 0.88rem; color: var(--text-primary);"><%= project.category || 'Engineering' %></div>
+                                        <div style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">Year: <%= project.year %></div>
+                                    </td>
+                                    <td>
+                                        <% if (project.featured) { %>
+                                            <span class="status-badge status-featured">
+                                                <i class="ri-star-fill"></i>
+                                                <span>Featured</span>
+                                            </span>
+                                        <% } else { %>
+                                            <span class="status-badge" style="background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--border-subtle);">
+                                                Standard
+                                            </span>
+                                        <% } %>
+                                        <% if (project.link && project.link !== '#') { %>
+                                            <a href="<%= project.link %>" target="_blank" rel="noopener noreferrer"
+                                                style="display: block; margin-top: 4px; font-size: 0.78rem; color: var(--accent-emerald); text-decoration: none;">
+                                                <i class="ri-arrow-right-up-line"></i> Live Demo
+                                            </a>
+                                        <% } %>
+                                    </td>
+                                    <td class="action-cell">
+                                        <button type="button" class="action-btn"
+                                            onclick='openEditProjectModal(<%= JSON.stringify(project) %>)' title="Edit project">
+                                            <i class="ri-edit-line"></i>
+                                            <span>Edit</span>
+                                        </button>
+                                        <form action="/dashboard/projects/delete/<%= project._id %>" method="POST"
+                                            onsubmit="return confirm('Delete project &quot;<%= project.title %>&quot;?');"
+                                            style="display: inline; margin-left: 6px;">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                            <button type="submit" class="action-btn btn-delete" title="Delete project">
+                                                <i class="ri-delete-bin-line"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } else { %>
+                    <div class="empty-state">
+                        <i class="ri-folder-add-line"></i>
+                        <h3>No projects in database</h3>
+                        <p>Click "Add New Project" above to publish your first portfolio showcase.</p>
+                    </div>
+                <% } %>
+            </div>
+        <% } %>
+
+        <!-- =================================================================== -->
+        <!-- TAB 3: RESUME MANAGEMENT -->
+        <!-- =================================================================== -->
+        <% if (activeTab === 'resume') { %>
+            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 32px; margin-top: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; flex-wrap: wrap; gap: 16px;">
+                    <div>
+                        <h2 style="font-size: 1.35rem; font-weight: 600; margin: 0 0 8px; display: flex; align-items: center; gap: 10px;">
+                            <i class="ri-file-pdf-2-line" style="color: var(--accent-red);"></i> Active Curriculum Vitae / Resume
+                        </h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">
+                            Manage, replace, and audit the official PDF document linked across your portfolio navigation and download buttons.
+                        </p>
+                    </div>
+                    <% if (resumeInfo && resumeInfo.exists) { %>
+                        <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px;">
+                            <i class="ri-external-link-line"></i> View / Download Current Resume
+                        </a>
+                    <% } %>
+                </div>
+
+                <div class="stats-grid" style="margin-bottom: 32px;">
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span>Status</span>
+                            <i class="ri-checkbox-circle-line"></i>
+                        </div>
+                        <div class="stat-value" style="font-size: 1.25rem; color: #4ade80;">
+                            <%= resumeInfo.exists ? 'Active & Published' : 'Not Found' %>
+                        </div>
+                        <div class="stat-sub">Served at /resume.pdf</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span>File Size</span>
+                            <i class="ri-hard-drive-2-line"></i>
+                        </div>
+                        <div class="stat-value"><%= resumeInfo.sizeFormatted %></div>
+                        <div class="stat-sub">Optimized for fast transfer</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">
+                            <span>Last Updated</span>
+                            <i class="ri-time-line"></i>
+                        </div>
+                        <div class="stat-value" style="font-size: 1.15rem;"><%= resumeInfo.updatedAt %></div>
+                        <div class="stat-sub">Production timestamp</div>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--border-color); padding-top: 24px;">
+                    <h3 style="font-size: 1.1rem; font-weight: 600; margin: 0 0 16px; display: flex; align-items: center; gap: 8px;">
+                        <i class="ri-upload-cloud-2-line"></i> Upload New Resume Document
+                    </h3>
+                    <form action="/dashboard/resume/upload" method="POST" enctype="multipart/form-data" style="max-width: 600px;">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <label class="form-label" for="resumeFile">Select PDF Document (Max 15MB) *</label>
+                            <input type="file" id="resumeFile" name="resumeFile" class="form-input" accept=".pdf,application/pdf" required style="padding: 10px;">
+                            <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 6px;">
+                                Accepted format: Strict PDF documents only. Overwrites the active document atomically across the frontend server.
+                            </p>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+                            <i class="ri-check-line"></i> Upload &amp; Activate Resume
+                        </button>
+                    </form>
+                </div>
+            </div>
+        <% } %>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: ADD NEW PROJECT -->
+    <!-- =================================================================== -->
+    <div id="addProjectModal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title"><i class="ri-folder-add-line"></i> Add New Portfolio Project</h2>
+                <button type="button" class="modal-close" onclick="closeModal('addProjectModal')">✕</button>
+            </div>
+            <form action="/dashboard/projects/create" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="form-grid">
+                    <div class="form-group col-full">
+                        <label class="form-label" for="add_title">Project Title *</label>
+                        <input type="text" id="add_title" name="title" class="form-input" required placeholder="e.g. Monaco Cloud IDE">
+                    </div>
+
+                    <div class="form-group col-full">
+                        <label class="form-label" for="add_desc">Description *</label>
+                        <textarea id="add_desc" name="description" class="form-textarea" required placeholder="Detailed summary of architecture, stack, and features..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="add_year">Release Year</label>
+                        <input type="text" id="add_year" name="year" class="form-input" value="2025" placeholder="e.g. 2025">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="add_category">Category</label>
+                        <input type="text" id="add_category" name="category" class="form-input" value="Developer Tooling" placeholder="e.g. Full Stack, AI & Automation">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="add_link">Live Demo URL</label>
+                        <input type="url" id="add_link" name="link" class="form-input" placeholder="https://demo.niteshxe.dev">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="add_github">GitHub Repository</label>
+                        <input type="url" id="add_github" name="github" class="form-input" placeholder="https://github.com/niteshxedev-byte/repo">
+                    </div>
+
+                    <div class="form-group col-full">
+                        <label class="form-label" for="add_tags">Technologies / Tags (comma separated)</label>
+                        <input type="text" id="add_tags" name="tags" class="form-input" placeholder="React, Monaco, Docker, AI Agents">
+                    </div>
+
+                    <div class="form-group col-full">
+                        <label class="form-label" for="add_img">Project Preview Image (PNG, JPG, WEBP, max 10MB)</label>
+                        <input type="file" id="add_img" name="projectImage" class="form-input" accept="image/png,image/jpeg,image/webp">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="add_order">Display Priority (Lower appears first)</label>
+                        <input type="number" id="add_order" name="order" class="form-input" value="0">
+                    </div>
+
+                    <div class="form-group" style="justify-content: center;">
+                        <label class="form-check">
+                            <input type="checkbox" name="featured" id="add_featured">
+                            <span style="font-weight: 500; font-size: 0.9rem;">Feature on Home Page (Work Preview)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
+                    <button type="button" class="dash-btn" onclick="closeModal('addProjectModal')">Cancel</button>
+                    <button type="submit" class="dash-btn dash-btn-primary">
+                        <i class="ri-check-line"></i> Save &amp; Publish Project
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: EDIT PROJECT -->
+    <!-- =================================================================== -->
+    <div id="editProjectModal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title"><i class="ri-edit-line"></i> Edit Portfolio Project</h2>
+                <button type="button" class="modal-close" onclick="closeModal('editProjectModal')">✕</button>
+            </div>
+            <form id="editProjectForm" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="form-grid">
+                    <div class="form-group col-full">
+                        <label class="form-label" for="edit_title">Project Title *</label>
+                        <input type="text" id="edit_title" name="title" class="form-input" required>
+                    </div>
+
+                    <div class="form-group col-full">
+                        <label class="form-label" for="edit_desc">Description *</label>
+                        <textarea id="edit_desc" name="description" class="form-textarea" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="edit_year">Release Year</label>
+                        <input type="text" id="edit_year" name="year" class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="edit_category">Category</label>
+                        <input type="text" id="edit_category" name="category" class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="edit_link">Live Demo URL</label>
+                        <input type="url" id="edit_link" name="link" class="form-input">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="edit_github">GitHub Repository</label>
+                        <input type="url" id="edit_github" name="github" class="form-input">
+                    </div>
+
+                    <div class="form-group col-full">
+                        <label class="form-label" for="edit_tags">Technologies / Tags (comma separated)</label>
+                        <input type="text" id="edit_tags" name="tags" class="form-input">
+                    </div>
+
+                    <div class="form-group col-full">
+                        <label class="form-label" for="edit_img">Replace Image (optional)</label>
+                        <input type="file" id="edit_img" name="projectImage" class="form-input" accept="image/png,image/jpeg,image/webp">
+                        <div id="edit_current_img" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; font-family: var(--font-mono);"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="edit_order">Display Priority</label>
+                        <input type="number" id="edit_order" name="order" class="form-input">
+                    </div>
+
+                    <div class="form-group" style="justify-content: center;">
+                        <label class="form-check">
+                            <input type="checkbox" name="featured" id="edit_featured">
+                            <span style="font-weight: 500; font-size: 0.9rem;">Feature on Home Page</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
+                    <button type="button" class="dash-btn" onclick="closeModal('editProjectModal')">Cancel</button>
+                    <button type="submit" class="dash-btn dash-btn-primary">
+                        <i class="ri-check-line"></i> Update Project
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Client-side Scripts -->
+    <script>
+        // Modal helpers
+        function openAddProjectModal() {
+            document.getElementById('addProjectModal').classList.add('is-open');
+        }
+
+        function openEditProjectModal(project) {
+            const form = document.getElementById('editProjectForm');
+            form.action = '/dashboard/projects/edit/' + project._id;
+            document.getElementById('edit_title').value = project.title || '';
+            document.getElementById('edit_desc').value = project.description || '';
+            document.getElementById('edit_year').value = project.year || '2025';
+            document.getElementById('edit_category').value = project.category || '';
+            document.getElementById('edit_link').value = project.link || '';
+            document.getElementById('edit_github').value = project.github || '';
+            document.getElementById('edit_tags').value = (project.tags || []).join(', ');
+            document.getElementById('edit_order').value = project.order || 0;
+            document.getElementById('edit_featured').checked = !!project.featured;
+            document.getElementById('edit_current_img').textContent = 'Current Image: ' + (project.image || 'none');
+            document.getElementById('editProjectModal').classList.add('is-open');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('is-open');
+        }
+
+        // Close on backdrop click
+        document.querySelectorAll('.modal-backdrop').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) closeModal(this.id);
+            });
+        });
+
+        // Search Filter for Inquiries
+        const filterInput = document.getElementById('filterInput');
+        const rows = document.querySelectorAll('.entry-row');
+        const visibleCountEl = document.getElementById('visibleCount');
+
+        if (filterInput) {
+            filterInput.addEventListener('input', function (e) {
+                const term = e.target.value.toLowerCase().trim();
+                let count = 0;
+                rows.forEach(row => {
+                    const haystack = row.getAttribute('data-search') || '';
+                    if (!term || haystack.includes(term)) {
+                        row.style.display = '';
+                        count++;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+                if (visibleCountEl) visibleCountEl.textContent = count;
+            });
+        }
+
+        // Search Filter for Projects
+        const projectFilterInput = document.getElementById('projectFilterInput');
+        const projectRows = document.querySelectorAll('.project-entry-row');
+        const visibleProjectCountEl = document.getElementById('visibleProjectCount');
+
+        if (projectFilterInput) {
+            projectFilterInput.addEventListener('input', function (e) {
+                const term = e.target.value.toLowerCase().trim();
+                let count = 0;
+                projectRows.forEach(row => {
+                    const haystack = row.getAttribute('data-search') || '';
+                    if (!term || haystack.includes(term)) {
+                        row.style.display = '';
+                        count++;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+                if (visibleProjectCountEl) visibleProjectCountEl.textContent = count;
+            });
+        }
+    </script>
+</body>
+
+</html>
