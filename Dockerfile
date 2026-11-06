@@ -39,7 +39,7 @@ EXPOSE 5001
 
 # Automated Container Healthcheck Probe
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -q -O /dev/null http://localhost:5001/api/health || exit 1
+  CMD wget -q -O /dev/null "http://localhost:${PORT:-5001}/api/health" || exit 1
 
 # Production Entrypoint
 CMD ["node", "server.js"]
