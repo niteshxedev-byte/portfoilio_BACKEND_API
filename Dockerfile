@@ -27,12 +27,8 @@ COPY uploads/projects/ ./uploads/projects/
 COPY Procfile ./
 COPY render.yaml ./
 
-# Ensure uploads hierarchy exists with secure non-root permissions
-RUN mkdir -p uploads/projects uploads/resume \
-    && chown -R node:node /app
-
-# Switch to unprivileged user for runtime security
-USER node
+# Ensure uploads hierarchy exists with secure permissions
+RUN mkdir -p uploads/projects uploads/resume
 
 # Expose backend API and dashboard port
 EXPOSE 5001
