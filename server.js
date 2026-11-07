@@ -1323,11 +1323,29 @@ app.post('/api/connect', connectLimiter, handleUpload, handleContactSubmission);
 app.post('/api/contact', connectLimiter, handleUpload, handleContactSubmission);
 
 // ==============================================================================
-// Start Server (Bind to 0.0.0.0 for Container Environments & Coolify/Railway)
+// Start Server (Dual-Stack IPv4 / IPv6 Listener for Container & Cloud Environments)
 // ==============================================================================
-app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Server] Portfolio backend running at: http://localhost:${PORT}`);
-    console.log(`[Server] POST endpoint:  http://localhost:${PORT}/api/connect`);
-    console.log(`[Server] Admin dashboard: http://localhost:${PORT}/dashboard`);
-    console.log(`[Server] Admin login:     http://localhost:${PORT}/login`);
-});
+function startDualStackServer(appInstance, port) {
+    let server;
+    try {
+        server = appInstance.listen(port, '::', () => {
+            console.log(`[Server] Portfolio backend running at: http://localhost:${port} (Dual-Stack IPv4/IPv6)`);
+            console.log(`[Server] POST endpoint:  http://localhost:${port}/api/connect`);
+            console.log(`[Server] Admin dashboard: http://localhost:${port}/dashboard`);
+            console.log(`[Server] Admin login:     http://localhost:${port}/login`);
+        });
+        server.on('error', (err) => {
+            if (err.code === 'EAFNOSUPPORT' || err.code === 'EADDRNOTAVAIL') {
+                console.log(`[Server] IPv6 unsupported, falling back to 0.0.0.0:${port}`);
+                appInstance.listen(port, '0.0.0.0');
+            } else {
+                console.error(`[Server Network Error on port ${port}]:`, err.message);
+            }
+        });
+    } catch {
+        server = appInstance.listen(port, '0.0.0.0');
+    }
+    return server;
+}
+
+startDualStackServer(app, PORT);
