@@ -63,3 +63,4 @@ docker push <your-dockerhub-username>/portfolio-backend:latest
 | `ADMIN_USERNAME` | Admin login username | Required |
 | `ADMIN_PASSWORD` | Admin login password | Required |
 | `SESSION_SECRET` | HMAC secret for admin session tokens | Required |
+

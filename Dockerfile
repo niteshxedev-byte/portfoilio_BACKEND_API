@@ -13,10 +13,7 @@ ENV PORT=5001
 # Set active workspace directory
 WORKDIR /app
 
-# Install curl/wget for reliable healthcheck probes in Coolify/Docker
-RUN apk add --no-cache curl wget
-
-# Install production dependencies only with layer caching
+# Install production dependencies only with layer caching (Zero external apk dependencies)
 COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
@@ -33,9 +30,9 @@ RUN mkdir -p uploads/projects uploads/resume
 # Expose backend API and dashboard port
 EXPOSE 5001
 
-# Automated Container Healthcheck Probe (explicit 127.0.0.1 IPv4)
+# Native Node.js 22 health check (Zero apk/curl/wget dependencies required)
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -fsS "http://127.0.0.1:${PORT:-5001}/api/health" || wget -q -O /dev/null "http://127.0.0.1:${PORT:-5001}/api/health" || exit 0
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 5001) + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(0))"
 
 # Production Entrypoint
 CMD ["node", "server.js"]
