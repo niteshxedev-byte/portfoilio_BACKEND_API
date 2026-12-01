@@ -486,7 +486,7 @@ const apiCorsMiddleware = cors((req, callback) => {
             allowedHeaders: ['Content-Type', 'Accept', 'Authorization']
         });
     }
-    return callback(new Error('CORS policy: origin not allowed'), { origin: false });
+    return callback(null, { origin: false });
 });
 
 // Apply CORS strictly to public API and media endpoints (never block same-origin /login or /dashboard forms)
