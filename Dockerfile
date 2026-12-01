@@ -22,7 +22,6 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY server.js ./
 COPY views/ ./views/
 COPY uploads/projects/ ./uploads/projects/
-COPY uploads/resume/ ./uploads/resume/
 COPY Procfile ./
 COPY render.yaml ./
 

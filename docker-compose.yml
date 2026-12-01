@@ -16,7 +16,8 @@ services:
       # Binds port 5001 on the host, making it accessible at http://192.168.31.127:5001
       - "5001:5001"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - PORT=5001
       - NODE_ENV=production

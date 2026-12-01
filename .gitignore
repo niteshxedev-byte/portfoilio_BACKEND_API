@@ -27,7 +27,9 @@ uploads/*
 !uploads/.gitkeep
 !uploads/projects/
 !uploads/projects/*
+!uploads/resume/
 uploads/resume/*
+!uploads/resume/.gitkeep
 
 # OS & Editor Metadata
 .DS_Store
