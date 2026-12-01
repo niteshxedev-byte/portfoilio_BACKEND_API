@@ -399,7 +399,7 @@ app.use((req, res, next) => {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    if (isProd) {
+    if (isProd && req.secure) {
         res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
     next();
@@ -427,8 +427,14 @@ app.use((req, res, next) => {
     next();
 });
 
-// CORS Configuration
-const allowedOrigins = [
+// CORS Configuration (Supports same-origin requests, configured frontend origins, and HTTPS subdomains)
+const envOrigins = [process.env.FRONTEND_URL, process.env.ALLOWED_ORIGINS, process.env.COOLIFY_URL]
+    .filter(Boolean)
+    .flatMap((val) => val.split(','))
+    .map((val) => val.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+const allowedOrigins = new Set([
     'https://niteshxe.dev',
     'https://www.niteshxe.dev',
     'http://localhost:5000',
@@ -436,22 +442,50 @@ const allowedOrigins = [
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     'http://localhost:5500',
-    'http://192.168.31.120:5000',
-    'http://192.168.31.120:3000',
-    'http://192.168.31.120:5500',
-    process.env.FRONTEND_URL
-].filter(Boolean);
+    ...envOrigins
+]);
 
-app.use(cors({
-    origin: function (origin, callback) {
-        if (!origin) return callback(null, true);
-        if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV !== 'production') {
-            return callback(null, true);
+function isOriginAllowed(req, origin) {
+    if (!origin) return true;
+
+    const normalizedOrigin = origin.trim().replace(/\/+$/, '');
+    if (allowedOrigins.has(normalizedOrigin) || process.env.NODE_ENV !== 'production') {
+        return true;
+    }
+
+    try {
+        const parsedOrigin = new URL(normalizedOrigin);
+
+        // Allow same-origin browser requests (e.g., POST /login or /dashboard on Coolify domain)
+        const forwardedHost = typeof req.headers['x-forwarded-host'] === 'string'
+            ? req.headers['x-forwarded-host'].split(',')[0].trim()
+            : '';
+        const requestHost = forwardedHost || req.headers.host || '';
+        if (requestHost && parsedOrigin.host.toLowerCase() === requestHost.toLowerCase()) {
+            return true;
         }
-        return callback(new Error('CORS policy: origin not allowed'), false);
-    },
-    methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Accept', 'Authorization']
+
+        // Allow HTTPS subdomains under niteshxe.dev (e.g., ui.niteshxe.dev, portfolio.niteshxe.dev)
+        if (parsedOrigin.protocol === 'https:' && parsedOrigin.hostname.endsWith('.niteshxe.dev')) {
+            return true;
+        }
+    } catch {
+        return false;
+    }
+
+    return false;
+}
+
+app.use(cors((req, callback) => {
+    const origin = req.headers.origin;
+    if (isOriginAllowed(req, origin)) {
+        return callback(null, {
+            origin: true,
+            methods: ['GET', 'POST', 'OPTIONS'],
+            allowedHeaders: ['Content-Type', 'Accept', 'Authorization']
+        });
+    }
+    return callback(new Error('CORS policy: origin not allowed'), { origin: false });
 }));
 
 // Rate Limiting for Contact Submissions
@@ -899,8 +933,8 @@ app.post('/login', loginLimiter, (req, res) => {
 
         res.cookie('admin_session', token, {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
+            secure: req.secure,
+            sameSite: 'lax',
             maxAge: 24 * 60 * 60 * 1000 // 24 hours
         });
 
@@ -925,8 +959,8 @@ app.post('/logout', requireAuth, (req, res) => {
 
     res.clearCookie('admin_session', {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict'
+        secure: req.secure,
+        sameSite: 'lax'
     });
     res.redirect('/login');
 });
