@@ -24,8 +24,10 @@ pnpm-debug.log*
 *.swp
 *.swo
 
-# Exclude User Client Inquiry Attachments (Keep default seed project media)
+# Exclude User Client Inquiry Attachments (Keep default seed project media & resume)
 uploads/*
 !uploads/.gitkeep
 !uploads/projects/
 !uploads/projects/*
+!uploads/resume/
+!uploads/resume/*

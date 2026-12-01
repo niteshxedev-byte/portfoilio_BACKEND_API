@@ -681,12 +681,15 @@
                     <i class="ri-mail-send-line"></i>
                     <span>View Connect Page</span>
                 </a>
-                <a href="/logout" class="dash-btn"
-                    style="color: var(--accent-rose); border-color: rgba(244, 63, 94, 0.25);"
-                    title="Sign out of dashboard">
-                    <i class="ri-logout-box-r-line"></i>
-                    <span>Sign Out</span>
-                </a>
+                <form action="/logout" method="POST" style="margin: 0; display: inline;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="dash-btn"
+                        style="color: var(--accent-rose); border-color: rgba(244, 63, 94, 0.25); background: transparent; cursor: pointer; font-family: inherit; font-size: inherit;"
+                        title="Sign out of dashboard">
+                        <i class="ri-logout-box-r-line"></i>
+                        <span>Sign Out</span>
+                    </button>
+                </form>
             </div>
         </header>
 
@@ -963,8 +966,8 @@
                                         <% } %>
                                     </td>
                                     <td class="action-cell">
-                                        <button type="button" class="action-btn"
-                                            onclick='openEditProjectModal(<%= JSON.stringify(project) %>)' title="Edit project">
+                                        <button type="button" class="action-btn edit-project-btn"
+                                            data-project="<%= encodeURIComponent(JSON.stringify(project)) %>" title="Edit project">
                                             <i class="ri-edit-line"></i>
                                             <span>Edit</span>
                                         </button>
@@ -1240,6 +1243,19 @@
         function closeModal(id) {
             document.getElementById(id).classList.remove('is-open');
         }
+
+        // Unobtrusive event delegation for Edit Project buttons
+        document.querySelectorAll('.edit-project-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                try {
+                    const rawData = this.getAttribute('data-project');
+                    const project = JSON.parse(decodeURIComponent(rawData || '{}'));
+                    openEditProjectModal(project);
+                } catch (err) {
+                    console.error('Failed to parse project data for edit modal:', err);
+                }
+            });
+        });
 
         // Close on backdrop click
         document.querySelectorAll('.modal-backdrop').forEach(modal => {

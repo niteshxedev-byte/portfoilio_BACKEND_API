@@ -21,6 +21,10 @@ const path = require('path');
 
 const app = express();
 
+// Trust reverse proxy (Cloudflare Tunnel, Coolify Traefik, reverse proxy)
+// Resolves real client IP from CF-Connecting-IP / X-Forwarded-For for accurate rate-limiting
+app.set('trust proxy', 1);
+
 // Completely remove X-Powered-By header across all routes and responses
 app.disable('x-powered-by');
 app.use((req, res, next) => {
@@ -57,6 +61,49 @@ if (isProd) {
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'niteshxe';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin1234';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+/**
+ * Validates admin credentials using timing-safe comparisons.
+ * Supports both modern scrypt salted hashes (ADMIN_PASSWORD_HASH="salt:hexHash")
+ * and constant-time string comparison for ADMIN_PASSWORD.
+ */
+function verifyAdminCredentials(username, password) {
+    if (!username || typeof username !== 'string' || !password || typeof password !== 'string') {
+        return false;
+    }
+
+    const bufUserProvided = Buffer.from(username.trim());
+    const bufUserExpected = Buffer.from(ADMIN_USERNAME);
+    const isUserValid = bufUserProvided.length === bufUserExpected.length &&
+        crypto.timingSafeEqual(bufUserProvided, bufUserExpected);
+
+    let isPassValid = false;
+
+    if (process.env.ADMIN_PASSWORD_HASH) {
+        const parts = process.env.ADMIN_PASSWORD_HASH.split(':');
+        if (parts.length === 2) {
+            const [salt, expectedHash] = parts;
+            try {
+                const derivedKey = crypto.scryptSync(password, salt, 64).toString('hex');
+                const bufDerived = Buffer.from(derivedKey, 'utf8');
+                const bufExpected = Buffer.from(expectedHash, 'utf8');
+                isPassValid = bufDerived.length === bufExpected.length &&
+                    crypto.timingSafeEqual(bufDerived, bufExpected);
+            } catch {
+                isPassValid = false;
+            }
+        }
+    }
+
+    if (!isPassValid) {
+        const bufPassProvided = Buffer.from(password);
+        const bufPassExpected = Buffer.from(ADMIN_PASSWORD);
+        isPassValid = bufPassProvided.length === bufPassExpected.length &&
+            crypto.timingSafeEqual(bufPassProvided, bufPassExpected);
+    }
+
+    return isUserValid && isPassValid;
+}
 
 // ==============================================================================
 // Security Helpers: Authentication & Session Token Generation
@@ -382,11 +429,16 @@ app.use((req, res, next) => {
 
 // CORS Configuration
 const allowedOrigins = [
+    'https://niteshxe.dev',
+    'https://www.niteshxe.dev',
     'http://localhost:5000',
     'http://127.0.0.1:5000',
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     'http://localhost:5500',
+    'http://192.168.31.120:5000',
+    'http://192.168.31.120:3000',
+    'http://192.168.31.120:5500',
     process.env.FRONTEND_URL
 ].filter(Boolean);
 
@@ -693,7 +745,10 @@ async function handleContactSubmission(req, res) {
             body.turnstileToken ||
             body['g-recaptcha-response'];
 
-        const clientIp = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress || 'unknown';
+        const rawForwarded = req.headers['cf-connecting-ip'] ||
+            req.ip ||
+            (typeof req.headers['x-forwarded-for'] === 'string' ? req.headers['x-forwarded-for'].split(',')[0].trim() : req.socket?.remoteAddress);
+        const clientIp = typeof rawForwarded === 'string' ? rawForwarded.trim() : 'unknown';
 
         // 1. Text Input Validation & Sanitization
         if (!rawName || typeof rawName !== 'string' || rawName.trim().length < 2) {
@@ -839,18 +894,7 @@ app.post('/login', loginLimiter, (req, res) => {
     const username = typeof rawUsername === 'string' ? rawUsername.trim() : '';
     const password = typeof rawPassword === 'string' ? rawPassword : '';
 
-    // Constant-time string comparison to prevent timing attacks
-    const bufUserProvided = Buffer.from(username);
-    const bufUserExpected = Buffer.from(ADMIN_USERNAME);
-    const bufPassProvided = Buffer.from(password);
-    const bufPassExpected = Buffer.from(ADMIN_PASSWORD);
-
-    const isUserValid = bufUserProvided.length === bufUserExpected.length &&
-        crypto.timingSafeEqual(bufUserProvided, bufUserExpected);
-    const isPassValid = bufPassProvided.length === bufPassExpected.length &&
-        crypto.timingSafeEqual(bufPassProvided, bufPassExpected);
-
-    if (isUserValid && isPassValid) {
+    if (verifyAdminCredentials(username, password)) {
         const token = createSessionToken(username);
 
         res.cookie('admin_session', token, {
@@ -870,13 +914,29 @@ app.post('/login', loginLimiter, (req, res) => {
     }
 });
 
-// GET & POST /logout — Clear Session Cookie
-app.all('/logout', (req, res) => {
+// POST /logout — Secure Session Invalidation (Protected by requireAuth & CSRF verification)
+app.post('/logout', requireAuth, (req, res) => {
+    const sessionToken = req.cookies?.admin_session;
+    const providedCsrf = req.body?._csrf || req.headers['x-csrf-token'];
+
+    if (!verifyCsrfToken(sessionToken, providedCsrf)) {
+        return res.status(403).send('Forbidden: Invalid or missing CSRF token.');
+    }
+
     res.clearCookie('admin_session', {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'strict'
     });
+    res.redirect('/login');
+});
+
+// GET /logout — Safe redirect if accessed directly
+app.get('/logout', (req, res) => {
+    const session = verifySessionToken(req.cookies?.admin_session);
+    if (session) {
+        return res.redirect('/dashboard');
+    }
     res.redirect('/login');
 });
 
@@ -914,18 +974,17 @@ app.get('/dashboard', requireAuth, async (req, res) => {
         const errorMsg = typeof req.query.error === 'string' ? sanitizeText(req.query.error, 100) : null;
 
         // Inspect Active Resume File Status
-        const docsBaseDir = process.env.DOCS_DIR || path.join(__dirname, '..', 'frontend-server', 'public', 'assets', 'docs');
-        const resumeDocPath = path.join(docsBaseDir, 'Nitesh Kumar Vashisht Resume.pdf');
+        const activeResumePath = resolveActiveResumePath();
         const resumeInfo = {
             exists: false,
             filename: 'Nitesh Kumar Vashisht Resume.pdf',
             sizeFormatted: '0 KB',
             updatedAt: 'Not Found',
-            url: '/assets/docs/Nitesh%20Kumar%20Vashisht%20Resume.pdf'
+            url: '/resume.pdf'
         };
 
-        if (fs.existsSync(resumeDocPath)) {
-            const stat = fs.statSync(resumeDocPath);
+        if (activeResumePath && fs.existsSync(activeResumePath)) {
+            const stat = fs.statSync(activeResumePath);
             resumeInfo.exists = true;
             resumeInfo.sizeFormatted = `${(stat.size / 1024).toFixed(1)} KB`;
             resumeInfo.updatedAt = stat.mtime.toLocaleDateString('en-US', {
@@ -1155,6 +1214,40 @@ const RESUME_UPLOADS_DIR = path.join(UPLOADS_DIR, 'resume');
 if (!fs.existsSync(RESUME_UPLOADS_DIR)) {
     fs.mkdirSync(RESUME_UPLOADS_DIR, { recursive: true });
 }
+const ACTIVE_RESUME_PATH = path.join(RESUME_UPLOADS_DIR, 'active-resume.pdf');
+
+/**
+ * Resolves the active resume PDF file path:
+ * 1. Canonical uploaded copy (uploads/resume/active-resume.pdf)
+ * 2. Most recently modified PDF in uploads/resume/
+ * 3. Frontend docs directory fallback (Nitesh Kumar Vashisht Resume.pdf)
+ */
+function resolveActiveResumePath() {
+    if (fs.existsSync(ACTIVE_RESUME_PATH)) {
+        return ACTIVE_RESUME_PATH;
+    }
+
+    try {
+        const pdfFiles = fs.readdirSync(RESUME_UPLOADS_DIR)
+            .filter((name) => name.toLowerCase().endsWith('.pdf'))
+            .map((name) => {
+                const fullPath = path.join(RESUME_UPLOADS_DIR, name);
+                return { fullPath, mtimeMs: fs.statSync(fullPath).mtimeMs };
+            })
+            .sort((a, b) => b.mtimeMs - a.mtimeMs);
+        if (pdfFiles.length > 0) {
+            return pdfFiles[0].fullPath;
+        }
+    } catch { }
+
+    const docsBaseDir = process.env.DOCS_DIR || path.join(__dirname, '..', 'frontend-server', 'public', 'assets', 'docs');
+    const docsPath = path.join(docsBaseDir, 'Nitesh Kumar Vashisht Resume.pdf');
+    if (fs.existsSync(docsPath)) {
+        return docsPath;
+    }
+
+    return null;
+}
 
 const resumeStorage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -1208,13 +1301,25 @@ app.post('/dashboard/resume/upload', requireAuth, (req, res) => {
                 return res.redirect('/dashboard?tab=resume&error=Security+error:+File+is+not+a+valid+PDF+document');
             }
 
-            // Copy to active frontend assets location
-            const targetDir = process.env.DOCS_DIR || path.join(__dirname, '..', 'frontend-server', 'public', 'assets', 'docs');
-            if (!fs.existsSync(targetDir)) {
-                fs.mkdirSync(targetDir, { recursive: true });
+            // Persist canonical active resume inside backend uploads
+            fs.copyFileSync(req.file.path, ACTIVE_RESUME_PATH);
+
+            // Also sync to local frontend static directories when present in monorepo
+            try {
+                const targetDir = process.env.DOCS_DIR || path.join(__dirname, '..', 'frontend-server', 'public', 'assets', 'docs');
+                if (fs.existsSync(path.join(__dirname, '..', 'frontend-server', 'public')) || process.env.DOCS_DIR) {
+                    if (!fs.existsSync(targetDir)) {
+                        fs.mkdirSync(targetDir, { recursive: true });
+                    }
+                    fs.copyFileSync(req.file.path, path.join(targetDir, 'Nitesh Kumar Vashisht Resume.pdf'));
+                }
+                const frontendPublicRoot = path.join(__dirname, '..', 'frontend-server', 'public');
+                if (fs.existsSync(frontendPublicRoot)) {
+                    fs.copyFileSync(req.file.path, path.join(frontendPublicRoot, 'resume.pdf'));
+                }
+            } catch (syncErr) {
+                console.warn('[Resume Sync Warning]:', syncErr.message);
             }
-            const targetPath = path.join(targetDir, 'Nitesh Kumar Vashisht Resume.pdf');
-            fs.copyFileSync(req.file.path, targetPath);
 
             console.log(`[Dashboard] Resume successfully updated: ${(req.file.size / 1024).toFixed(1)} KB`);
             res.redirect('/dashboard?tab=resume&success=Resume+successfully+updated');
@@ -1229,6 +1334,20 @@ app.post('/dashboard/resume/upload', requireAuth, (req, res) => {
 // ==============================================================================
 // Static Media Serving: Public Project Images & Secure Protected Uploads
 // ==============================================================================
+
+// Public Active Resume PDF Endpoint
+app.get(['/resume.pdf', '/api/resume'], (req, res) => {
+    const activePath = resolveActiveResumePath();
+    if (!activePath || !fs.existsSync(activePath)) {
+        return res.status(404).send('Resume PDF not found.');
+    }
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline; filename="Nitesh_Kumar_Vashisht_Resume.pdf"');
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.sendFile(activePath);
+});
 
 // Public Project Images (Direct Access for Portfolio Showcase)
 app.use('/uploads/projects', express.static(PROJECTS_UPLOADS_DIR, {
@@ -1321,6 +1440,35 @@ app.post('/api/connect', connectLimiter, handleUpload, handleContactSubmission);
 
 // POST /api/contact (Backward-compatible alias)
 app.post('/api/contact', connectLimiter, handleUpload, handleContactSubmission);
+
+// ==============================================================================
+// Terminal Global Error Handling Middleware (Defends against information leakage)
+// ==============================================================================
+app.use((err, req, res, next) => {
+    const isCorsError = err.message && err.message.includes('CORS policy');
+    const statusCode = err.status || (isCorsError ? 403 : 500);
+
+    if (process.env.NODE_ENV !== 'production') {
+        console.error('[Unhandled Request Error]:', err);
+    } else {
+        console.error(`[Server Error ${statusCode}]:`, err.message);
+    }
+
+    if (req.xhr || req.headers.accept?.includes('application/json') || req.path.startsWith('/api/')) {
+        return res.status(statusCode).json({
+            success: false,
+            message: process.env.NODE_ENV === 'production' && !isCorsError
+                ? 'An internal server error occurred.'
+                : err.message
+        });
+    }
+
+    res.status(statusCode).send(
+        process.env.NODE_ENV === 'production' && !isCorsError
+            ? '500 — An internal server error occurred.'
+            : `Server Error: ${err.message}`
+    );
+});
 
 // ==============================================================================
 // Start Server (Dual-Stack IPv4 / IPv6 Listener for Container & Cloud Environments)
