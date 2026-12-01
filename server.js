@@ -456,12 +456,13 @@ function isOriginAllowed(req, origin) {
     try {
         const parsedOrigin = new URL(normalizedOrigin);
 
-        // Allow same-origin browser requests (e.g., POST /login or /dashboard on Coolify domain)
+        // Allow same-origin and same-host browser requests (including port-stripping reverse proxies)
         const forwardedHost = typeof req.headers['x-forwarded-host'] === 'string'
             ? req.headers['x-forwarded-host'].split(',')[0].trim()
             : '';
-        const requestHost = forwardedHost || req.headers.host || '';
-        if (requestHost && parsedOrigin.host.toLowerCase() === requestHost.toLowerCase()) {
+        const requestHost = (forwardedHost || req.headers.host || '').toLowerCase();
+        const requestHostname = requestHost.split(':')[0];
+        if (requestHost && (parsedOrigin.host.toLowerCase() === requestHost || parsedOrigin.hostname.toLowerCase() === requestHostname)) {
             return true;
         }
 
@@ -476,7 +477,7 @@ function isOriginAllowed(req, origin) {
     return false;
 }
 
-app.use(cors((req, callback) => {
+const apiCorsMiddleware = cors((req, callback) => {
     const origin = req.headers.origin;
     if (isOriginAllowed(req, origin)) {
         return callback(null, {
@@ -486,7 +487,12 @@ app.use(cors((req, callback) => {
         });
     }
     return callback(new Error('CORS policy: origin not allowed'), { origin: false });
-}));
+});
+
+// Apply CORS strictly to public API and media endpoints (never block same-origin /login or /dashboard forms)
+app.use('/api', apiCorsMiddleware);
+app.use('/resume.pdf', apiCorsMiddleware);
+app.use('/uploads/projects', apiCorsMiddleware);
 
 // Rate Limiting for Contact Submissions
 const connectLimiter = rateLimit({
