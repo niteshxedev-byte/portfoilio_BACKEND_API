@@ -43,7 +43,6 @@ app.use((req, res, next) => {
 const isProd = process.env.NODE_ENV === 'production';
 const PORT = process.env.PORT || 5001;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/portfolio_connect';
-const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY || '1x00000000000000000000000000000000AA';
 
 // Enforce strict security validation in production
 if (isProd) {
@@ -685,63 +684,6 @@ mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 3000 })
         console.error('[Database] MongoDB connection error:', err.message);
     });
 
-// ==============================================================================
-// Cloudflare Turnstile Verification Helper
-// ==============================================================================
-async function verifyTurnstile(token, ip) {
-    // Development / Localhost Fallback:
-    // If in development and using test/dummy credentials, allow submission so local testing isn't blocked
-    const isTestKey = !TURNSTILE_SECRET_KEY || TURNSTILE_SECRET_KEY.startsWith('1x0000');
-    if (process.env.NODE_ENV !== 'production' && isTestKey) {
-        if (!token || token === 'TEST_PASS_TOKEN' || token === 'XXXX.DUMMY.TOKEN.XXXX' || token.startsWith('1x0000')) {
-            console.log('[Turnstile] Dev mode: accepted submission with test credentials.');
-            return { success: true, bypass: true };
-        }
-    }
-
-    if (!token) {
-        return { success: false, message: 'Security verification (Turnstile CAPTCHA) token is missing.' };
-    }
-
-    if ((token === 'TEST_PASS_TOKEN' || token === 'XXXX.DUMMY.TOKEN.XXXX' || token.startsWith('1x0000')) && process.env.NODE_ENV !== 'production') {
-        return { success: true, bypass: true };
-    }
-
-    try {
-        const formData = new URLSearchParams();
-        formData.append('secret', TURNSTILE_SECRET_KEY);
-        formData.append('response', token);
-        if (ip) formData.append('remoteip', ip);
-
-        const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded'
-            }
-        });
-
-        const data = await res.json();
-        if (data.success) {
-            return { success: true, data };
-        } else {
-            console.warn('[Turnstile] Verification failed with codes:', data['error-codes']);
-            return {
-                success: false,
-                message: 'Captcha verification failed. Please complete the security challenge.',
-                codes: data['error-codes']
-            };
-        }
-    } catch (err) {
-        console.error('[Turnstile] Network verification error:', err);
-        if (process.env.NODE_ENV !== 'production') {
-            console.warn('[Turnstile] Dev mode fallback: allowing submission due to network error.');
-            return { success: true, devFallback: true };
-        }
-        return { success: false, message: 'Security verification service temporarily unreachable.' };
-    }
-}
-
 // Upload Middleware with Multer Error Trapping
 function handleUpload(req, res, next) {
     upload.single('attachment')(req, res, function (err) {
@@ -781,9 +723,6 @@ async function handleContactSubmission(req, res) {
         const rawName = body.name;
         const rawEmail = body.email;
         const rawMessage = body.body || body.message;
-        const captchaToken = body['cf-turnstile-response'] ||
-            body.turnstileToken ||
-            body['g-recaptcha-response'];
 
         const rawForwarded = req.headers['cf-connecting-ip'] ||
             req.ip ||
@@ -840,16 +779,6 @@ async function handleContactSubmission(req, res) {
             return res.status(400).json({
                 success: false,
                 message: 'Message contains invalid or restricted script code.'
-            });
-        }
-
-        // 2. Cloudflare Turnstile Verification
-        const captchaResult = await verifyTurnstile(captchaToken, clientIp);
-        if (!captchaResult.success) {
-            cleanupUploadedFile();
-            return res.status(400).json({
-                success: false,
-                message: captchaResult.message || 'Captcha verification failed. Please complete the security check.'
             });
         }
 
@@ -1042,8 +971,7 @@ app.get('/dashboard', requireAuth, async (req, res) => {
             successMsg,
             errorMsg,
             user: req.user || ADMIN_USERNAME,
-            csrfToken,
-            siteKey: process.env.TURNSTILE_SITE_KEY || '1x00000000000000000000AA'
+            csrfToken
         });
     } catch (err) {
         console.error('[Dashboard Error]:', err);
